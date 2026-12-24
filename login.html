@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!--
+===============================================================================
+Login Page - AD Precheck
+===============================================================================
+Purpose:
+  This is the security entry point for the dashboard. It prevents unauthorized
+  users from accessing the raw ad data and pipeline status.
+
+Design & Theming:
+  - Uses CSS variables to automatically match the Light/Dark mode selected by 
+    the user on the main dashboard.
+  - The theme preference is read from the browser's `localStorage` via JavaScript 
+    on page load.
+  - Features a modern "glassmorphism" card layout with backdrop blurring.
+
+Authentication Logic:
+  - The form submits a POST request with `username` and `password` to the 
+    Flask server (`/login` route).
+  - If credentials are valid, the server creates a session and redirects to `/`.
+  - If invalid, the server redirects back here with `?error=1` in the URL.
+  - The JavaScript block at the bottom detects `error=1` and reveals the 
+    red error banner.
+===============================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - AD Precheck</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #f1f5f9;
+    --bg-surface: #ffffff;
+    --border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #3b82f6;
+    --accent-glow: rgba(37, 99, 235, 0.3);
+    --danger: #ef4444;
+    --panel-bg: rgba(255, 255, 255, 0.7);
+    --input-bg: #ffffff;
+  }
+
+  [data-theme="dark"] {
+    --bg-base: #131330;
+    --bg-surface: #1e293b;
+    --border: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-glow: rgba(59, 130, 246, 0.5);
+    --danger: #ef4444;
+    --panel-bg: rgba(30, 41, 59, 0.5);
+    --input-bg: #0f172a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease; }
+  
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .login-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    text-align: center;
+  }
+  
+  .login-card h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  
+  .input-group {
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  
+  .input-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  
+  .input-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 0.9rem;
+    outline: none;
+  }
+  
+  .input-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  
+  .btn-submit {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background-color 0.2s, transform 0.1s;
+  }
+  
+  .btn-submit:hover {
+    background: var(--accent-hover);
+  }
+  .btn-submit:active {
+    transform: scale(0.98);
+  }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    display: none;
+    background: rgba(239, 68, 68, 0.1);
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+  <h1>AD Precheck</h1>
+  <div class="error-msg" id="errorMsg">Invalid username or password.</div>
+  
+  <form action="/login" method="POST">
+    <div class="input-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" required autocomplete="username">
+    </div>
+    <div class="input-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+    </div>
+    <button type="submit" class="btn-submit">Sign In</button>
+  </form>
+</div>
+
+<script>
+  // Apply saved theme
+  if (localStorage.getItem('theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+  
+  // Show error if URL has ?error=1
+  if (window.location.search.includes('error=')) {
+    document.getElementById('errorMsg').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "EDITION_GROUPS": {
+    "Kolkata": ["bhbt", "ct", "etbbsr", "etkc", "etpat", "etra", "gus", "niek", "pat", "rant", "toibhct", "toibhup", "toibir", "toibiup", "toijhk", "toikc", "toiknb", "toiwb", "toik", "toikm", "toibbr", "toipat", "etk"],
+    "Mumbai": ["andw", "bapa", "be", "ben", "bes", "bew", "bt", "chgp", "davi", "dtp", "etgoa", "etm", "etmc", "etpanbg", "etpanm", "goma", "got", "kabo", "mmir", "mthpwk", "mtm", "mtnk", "mtnkv", "mtnvm", "mtpr", "mtpwl", "mtvavr", "mumt", "mup", "nbp", "nbtm", "ngahm", "niew", "ntmr", "prbg", "prch", "prh", "prpu", "samir", "savi", "sobo", "subp", "thpl", "toigo", "toim", "toivp", "toith", "vapl", "wsp", "yqc", "etm"],
+    "Delhi": ["ajmp", "bgetwd", "cap", "cet", "cht", "detwd", "dsubp", "etdc", "etdup", "etpand", "etwd", "hd", "hdfr", "hdgr", "hdgz", "hdnd", "hdtha", "jop", "jidp", "jmp", "jop", "idt", "metwd", "nbcdc", "nbedc", "nbndc", "nbtfr", "nbtgr", "nbtmah", "nbtnd", "nbtwd", "nbwdc", "omsd", "omsebbsr", "omsebg", "omsech", "omsedc", "omseez", "omseh", "omsem", "omsenz", "omsesz", "omsewz", "omsm", "omstbbr", "omstbgc", "omstch", "omstcmb", "omstcmb", "omstdgr", "omsth", "omsthub", "omsthub", "omstkc", "omstkrko", "omstkrtv", "omstm", "omstman", "omstmd", "omstmys", "omstng", "omstnoi", "omstpuc", "omsttr", "omstvjw", "omstvsp", "prgur", "prnoi", "sntd", "toicgct", "toicgup", "toidgr", "toinied", "toinoi", "toiwagr", "toiwbly", "toiwdeh", "toiwmep", "toid", "toiwutk", "etd"],
+    "Noida": ["dt", "dtcz", "dtdw", "dtez", "dtfr", "dtgz", "dtnz", "dtsz", "dtwz", "edpl", "edtbg", "edtcg", "edtch", "edtd", "edtj", "edtkr", "edtm", "edtpu", "gurt", "jait", "noit", "toibhoc", "toiind", "toijuc", "toirp"],
+    "Ahmedabad": ["adp", "aht", "bar", "brt", "etgm", "niea", "rajk", "rajp", "srt", "sur", "toiac", "yuw", "toia", "eta", "etac"],
+    "Bangalore": ["bgdtp", "bginp", "bgjnp", "bgkmp", "bgnsp", "bgt", "bgwhp", "bgwsp", "blgt", "etbg", "hub", "hubt", "kotm", "mang", "mangt", "mys", "mytm", "niebg", "omstbgc", "toibgc", "toikrko", "toikrtv", "trtm", "vkbgmr", "vkbgcty", "vkbgrob", "vknbgc", "vknbgko", "vknbgtk", "toibg"],
+    "Chennai": ["adych", "angch", "chnt", "coit", "mdt", "mylch", "nieoh", "nieco", "prco", "purch", "tamch", "tngch", "toich", "toicmb", "toimd", "toitr", "trt", "toitmd", "etch"],
+    "Hyderabad": ["ht", "htsz", "httz", "nieh", "toih", "toivjw", "toivsp", "vjwt", "vspt", "eth"],
+    "Lucknow": ["algp", "alp", "ap", "dp", "jhpl", "kmpl", "knp", "lt", "ltmm", "meep", "mop", "nbtl", "niel", "spbl", "toialh", "toikn", "toilc", "toivar", "vart", "toil", "etl"],
+    "NAGPUR": ["mtnag", "mtngv", "ngt", "ngtmr", "ngtoi", "etnag"],
+    "PUNE": ["agt", "ahnp", "augt", "bhot", "bmtpl", "esppu", "indt", "kltm", "mtag", "mtamd", "mtkl", "mtpe", "mtpmpc", "mtpupl", "niempu", "nt", "pcmir", "pt", "punt", "rpt", "rtgipl", "satrpl", "toiaug", "toiklp", "toinsk", "toipuc", "wsppu", "toipu", "rajp", "etpu"],
+    "Chandigarh": ["toicg", "etcg"],
+   "Jaipur":["toij", "toijc", "etj"],
+   "Bhopal":["toimp", "etmp", "toibhou"],
+   "kochi":["toikr", "etc"]
+  }
+}

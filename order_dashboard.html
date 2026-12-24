@@ -1,0 +1,2976 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ad Order Analytics Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* CHANGE THIS: Make the default styles Light Mode */
+    :root {
+      --bg-base: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-hover: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #3b82f6;
+      --accent-glow: rgba(37, 99, 235, 0.3);
+      --danger: #ef4444;
+      --success: #0ff1a6;
+      --header-bg: rgba(255, 255, 255, 0.85);
+      --panel-bg: rgba(255, 255, 255, 0.7);
+      --panel-header-bg: rgba(248, 250, 252, 0.9);
+      --input-bg: #ffffff;
+    }
+
+    /* CHANGE THIS: Make the override block Dark Mode */
+    [data-theme="dark"] {
+      --bg-base: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-hover: #334155;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-glow: rgba(59, 130, 246, 0.5);
+      --header-bg: rgba(30, 41, 59, 0.7);
+      --panel-bg: rgba(30, 41, 59, 0.5);
+      --panel-header-bg: rgba(30, 41, 59, 0.8);
+      --input-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .kpi-total {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 8px 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .kpi-total .label {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .kpi-total .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Main Layout */
+    .dashboard {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 22% 1fr 30%;
+      gap: 20px;
+      padding: 20px;
+      min-height: calc(100vh - 75px);
+      transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .dashboard.filters-collapsed {
+      grid-template-columns: 50px 1fr 30%;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+      min-width: 0;
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-header-bg);
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--text-muted);
+      border-radius: 4px;
+      opacity: 0.5;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    /* Tables */
+    .table-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel-bg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--input-bg);
+      padding: 8px;
+      text-align: right;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+    }
+
+    thead th:first-child {
+      text-align: left;
+      left: 0;
+      z-index: 3;
+      padding-right: 20px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      transition: background 0.2s;
+    }
+
+    tbody tr:hover {
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    tbody td {
+      padding: 6px 8px;
+      text-align: right;
+      color: var(--text-main);
+    }
+
+    tbody td:first-child {
+      text-align: left;
+      font-weight: 500;
+      color: var(--text-main);
+      white-space: nowrap;
+      padding-right: 20px;
+      position: sticky;
+      left: 0;
+      background: var(--panel-bg);
+      z-index: 1;
+    }
+
+    .td-zero {
+      color: var(--text-muted) !important;
+      opacity: 0.3;
+    }
+
+    .td-total {
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    /* Interactive Matrix Cells */
+    .clickable-metric {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent-hover);
+      text-decoration: underline rgba(59, 130, 246, 0.2);
+    }
+
+    .clickable-metric:hover {
+      color: var(--text-main);
+      background: var(--accent);
+      border-radius: 4px;
+    }
+
+    .active-pivot-cell {
+      background: var(--accent-glow) !important;
+      outline: 2px solid var(--accent);
+    }
+
+    tfoot td {
+      position: sticky;
+      bottom: 0;
+      background: var(--input-bg);
+      padding: 8px;
+      font-weight: 700;
+      text-align: right;
+      border-top: 1px solid var(--border);
+      color: var(--text-main);
+      z-index: 2;
+    }
+
+    tfoot td:first-child {
+      text-align: left;
+      left: 0;
+      z-index: 3;
+    }
+
+    /* Filters styling */
+    .filter-section {
+      margin-bottom: 24px;
+    }
+
+    .filter-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .filter-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-actions {
+      font-size: 0.75rem;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .filter-actions:hover {
+      text-decoration: underline;
+    }
+
+    .filter-search {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .filter-search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 6px 4px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+
+    .checkbox-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border: 1px solid #64748b;
+      border-radius: 3px;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .checkbox-item input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .checkbox-item input[type="checkbox"]:checked::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      width: 4px;
+      height: 8px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .checkbox-item label {
+      cursor: pointer;
+      flex: 1;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Panel Collapse Button Styles */
+    .collapse-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .collapse-btn:hover {
+      color: var(--text-main);
+      background: rgba(148, 163, 184, 0.2);
+    }
+
+    .collapse-btn svg {
+      transition: transform 0.3s ease;
+    }
+
+    /* Collapsed State */
+    .panel.collapsed .panel-content,
+    .panel.collapsed .table-wrapper {
+      display: none !important;
+    }
+
+    .panel.collapsed .collapse-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .panel.collapsed .panel-header {
+      padding: 12px 0;
+      justify-content: center;
+      border-bottom: none;
+    }
+
+    .panel.collapsed .panel-header>*:not(.collapse-btn) {
+      display: none !important;
+    }
+
+    /* Collapsed state icons */
+    .collapsed-icons-stack {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 0;
+      overflow-y: auto;
+    }
+
+    .panel.collapsed .collapsed-icons-stack {
+      display: flex !important;
+    }
+
+    .collapsed-icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .collapsed-icon-btn:hover {
+      color: var(--accent);
+      background: var(--bg-surface-hover);
+      box-shadow: 0 0 8px var(--accent-glow);
+      transform: scale(1.15);
+    }
+
+    .collapsed-icon-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Pagination Styling */
+    .pagination-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      background: var(--input-bg);
+      margin-top: auto;
+    }
+
+    .pagination-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pagination-btn:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pagination-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .pagination-info {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Active Filter Indicator Pill */
+    .filter-pill {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-base);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(59, 130, 246, 0.3);
+      border-radius: 50%;
+      border-top-color: var(--accent);
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .header-input {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      outline: none;
+      min-width: 130px;
+    }
+
+    .header-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .theme-toggle {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      margin-left: 16px;
+      transition: all 0.3s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--bg-surface-hover);
+      transform: scale(1.05);
+    }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+
+    /* DB export CSS code */
+    .export-btn {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--success);
+      padding: 8px 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .export-btn:hover:not(:disabled) {
+      background: var(--success);
+      color: white;
+      border-color: var(--success);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .export-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+
+
+    [data-theme="light"] input[type="date"] {
+      color-scheme: light;
+    }
+
+    [data-theme="light"] .checkbox-item:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* Modal Box */
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 95%;
+      max-width: 1100px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+
+    .modal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .modal-table th {
+      background: var(--input-bg);
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 2px solid var(--border);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .modal-table td {
+      padding: 10px 12px;
+      color: var(--text-main);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.3);
+    }
+
+    .modal-table tbody tr:hover {
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .modal-table tbody tr.selected-row {
+      background: var(--accent-glow) !important;
+      outline: 1px solid var(--accent);
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-header-bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      border-radius: 50%;
+      transition: all 0.2s ease;
+    }
+
+    .modal-close-btn:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-detail-row {
+      display: grid;
+      grid-template-columns: 35% 65%;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .modal-detail-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .modal-detail-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-detail-value {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .modal-detail-value.monospace {
+      font-family: monospace;
+      font-weight: 600;
+      color: var(--accent-hover);
+    }
+
+    .clickable-sap-id {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline rgba(59, 130, 246, 0.3);
+      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+    }
+
+    .clickable-sap-id:hover {
+      color: var(--accent-hover) !important;
+      text-decoration-color: var(--accent-hover);
+    }
+
+    /* ── Issue Feature Styles (Compact) ─────────────────── */
+    .issue-row-flag {
+      background: rgba(16, 185, 129, 0.1) !important;
+    }
+
+    .issue-row-flag .clickable-sap-id {
+      color: #10b981 !important;
+      text-decoration-color: rgba(16, 185, 129, 0.4);
+    }
+
+    [data-theme="dark"] .issue-row-flag {
+      background: rgba(16, 185, 129, 0.15) !important;
+    }
+
+    [data-theme="dark"] .issue-row-flag .clickable-sap-id {
+      color: #34d399 !important;
+      text-decoration-color: rgba(52, 211, 153, 0.4);
+    }
+
+    .active-sap-highlight {
+      background: var(--accent-glow) !important;
+      outline: 2px solid var(--accent);
+    }
+
+    .locked-by-other {
+      background: rgba(245, 158, 11, 0.15) !important;
+      /* light amber/yellow background */
+    }
+
+    .locked-by-other .clickable-sap-id {
+      color: #d97706 !important;
+      /* amber/yellow text color */
+      text-decoration: none !important;
+      cursor: not-allowed !important;
+    }
+
+    [data-theme="dark"] .locked-by-other {
+      background: rgba(245, 158, 11, 0.25) !important;
+    }
+
+    [data-theme="dark"] .locked-by-other .clickable-sap-id {
+      color: #fbbf24 !important;
+    }
+
+    .issue-warn-icon {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.68rem;
+      vertical-align: middle;
+      animation: pulse-warn 2s infinite;
+    }
+
+    @keyframes pulse-warn {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.45;
+      }
+    }
+
+    /* Two-column preview layout */
+    .preview-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .preview-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px 12px;
+    }
+
+    .preview-field-label {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      display: block;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    .preview-field-value {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    /* Compact issue panel (right column) */
+    .issue-panel {
+      border-left: 1px solid var(--border);
+      padding-left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .issue-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--danger);
+      flex-shrink: 0;
+    }
+
+    .issue-count-badge {
+      background: var(--danger);
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 20px;
+    }
+
+    /* Scrollable issue log — tight */
+    .issue-log-scroll {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .issue-log-entry {
+      background: rgba(239, 68, 68, 0.07);
+      border-left: 2px solid var(--danger);
+      border-radius: 4px;
+      padding: 5px 7px;
+      font-size: 0.7rem;
+    }
+
+    .issue-type-badge {
+      background: var(--danger);
+      color: white;
+      font-size: 0.58rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: inline-block;
+      margin-bottom: 2px;
+    }
+
+    .issue-log-meta {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .issue-raised-by {
+      font-weight: 600;
+      color: var(--text-main);
+      font-size: 0.68rem;
+    }
+
+    .issue-raised-at {
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      font-family: monospace;
+    }
+
+    .issue-comment-text {
+      color: var(--text-main);
+      font-size: 0.68rem;
+      margin-top: 2px;
+      font-style: italic;
+      opacity: 0.8;
+    }
+
+    .issue-no-issues {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Compact inline raise-issue form */
+    .raise-issue-inline {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      flex-shrink: 0;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      margin-top: 2px;
+    }
+
+    .issue-dropdowns-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .issue-inputs-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .issue-type-select {
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.68rem;
+      outline: none;
+      cursor: pointer;
+      flex: 0 0 auto;
+      max-width: 130px;
+      transition: border-color 0.2s;
+    }
+
+    .issue-type-select:focus {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.12);
+    }
+
+    .issue-comment-box {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.68rem;
+      resize: none;
+      height: 28px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .issue-comment-box:focus {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.12);
+    }
+
+    .issue-submit-btn {
+      padding: 4px 10px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: var(--danger);
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+      height: 28px;
+    }
+
+    .issue-submit-btn:hover:not(:disabled) {
+      background: var(--danger);
+      color: white;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.35);
+    }
+
+    .issue-submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Remove old unused classes */
+    .issue-section,
+    .raise-issue-form,
+    .raise-issue-form-title,
+    .raise-issue-inputs,
+    .issue-section-title {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div style="color: var(--text-muted); font-weight: 500;">Loading Data...</div>
+  </div>
+
+  <header>
+    <h1 style="display: flex; flex-direction: column; line-height: 1.2;">
+      <span style="font-size: 1.6rem; font-weight: 800;">Production</span>
+      <span
+        style="font-size: 0.95rem; font-weight: 500; color: var(--text-muted); -webkit-text-fill-color: initial; background: none;">AD
+        Precheck</span>
+    </h1>
+
+    <div class="header-filters" style="display: flex; gap: 16px; align-items: center;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Advt
+          SAP ID</span>
+        <input type="text" id="orderIdSearch" class="header-input" placeholder="Search SAP ID..."
+          onkeyup="applyFilters()">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Agency
+          Name</span>
+        <input type="text" id="agencyFilter" class="header-input" placeholder="Search Agency..."
+          onkeyup="applyFilters()" style="min-width: 150px;">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Publish
+          Date</span>
+        <input type="date" id="procDate" class="header-input" onchange="onProcDateChange()">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Center
+          Group</span>
+        <select id="centerSelect" class="header-input" onchange="onCenterChange()">
+          <option value="">All Centers</option>
+        </select>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span
+          style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Products
+        </span>
+        <select id="pubSelect" class="header-input" onchange="onPubChange()">
+          <option value="">All Publications</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center;">
+      <div class="kpi-total">
+        <span class="label">Ad Count</span>
+        <span class="value" id="kpi-total-count">0</span>
+      </div>
+
+
+      <!-- DB export issues html code -->
+      <button class="export-btn" onclick="openExportIssuesModal()" title="Export Marked Issues"
+        style="margin-left: 12px;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 4px;">
+          <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+        </svg>
+      </button>
+
+
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Light/Dark Mode" id="themeBtn">
+        <svg id="moonIcon" viewBox="0 0 24 24">
+          <path
+            d="M12.1,22c-5.5,0-10-4.5-10-10c0-4.6,3.1-8.6,7.6-9.7c0.4-0.1,0.8,0.1,0.9,0.5c0.2,0.4,0,0.8-0.3,1.1 C8.6,5.6,7.5,8,7.5,10.5c0,4.1,3.4,7.5,7.5,7.5c2.5,0,4.9-1.2,6.5-3.3c0.2-0.3,0.7-0.4,1.1-0.3c0.4,0.2,0.6,0.6,0.5,1 C20.7,18.9,16.7,22,12.1,22z" />
+        </svg>
+        <svg id="sunIcon" style="display: none;" viewBox="0 0 24 24">
+          <path
+            d="M12,18c-3.3,0-6-2.7-6-6s2.7-6,6-6s6,2.7,6,6S15.3,18,12,18z M12,8c-2.2,0-4,1.8-4,4s1.8,4,4,4s4-1.8,4-4S14.2,8,12,8z" />
+          <path d="M12,4c-0.6,0-1-0.4-1-1V1c0-0.6,0.4-1,1-1s1,0.4,1,1v2C13,3.6,12.6,4,12,4z" />
+          <path d="M12,24c-0.6,0-1-0.4-1-1v-2c0-0.6,0.4-1,1-1s1,0.4,1,1v2C13,23.6,12.6,24,12,24z" />
+          <path
+            d="M5.6,6.6c-0.3,0-0.5-0.1-0.7-0.3L3.5,4.9c-0.4-0.4-0.4-1,0-1.4s1-0.4,1.4,0l1.4,1.4c0.4,0.4,0.4,1,0,1.4 C6.1,6.5,5.9,6.6,5.6,6.6z" />
+          <path
+            d="M19.1,20.1c-0.3,0-0.5-0.1-0.7-0.3l-1.4-1.4c-0.4-0.4-0.4-1,0-1.4s1-0.4,1.4,0l1.4,1.4c0.4,0.4,0.4,1,0,1.4 C19.6,20,19.3,20.1,19.1,20.1z" />
+          <path d="M3,13H1c-0.6,0-1-0.4-1-1s0.4-1,1-1h2c0.6,0,1,0.4,1,1S3.6,13,3,13z" />
+          <path d="M23,13h-2c-0.6,0-1-0.4-1-1s0.4-1,1-1h2c0.6,0,1,0.4,1,1S23.6,13,23,13z" />
+          <path
+            d="M4.9,20.1c-0.3,0-0.5-0.1-0.7-0.3c-0.4-0.4-0.4-1,0-1.4l1.4-1.4c0.4-0.4,1-0.4,1.4,0s0.4,1,0,1.4l-1.4,1.4 C5.4,20,5.2,20.1,4.9,20.1z" />
+          <path
+            d="M18.4,6.6c-0.3,0-0.5-0.1-0.7-0.3c-0.4-0.4-0.4-1,0-1.4l1.4-1.4c0.4-0.4,1-0.4,1.4,0s0.4,1,0,1.4l-1.4,1.4 C18.9,6.5,18.6,6.6,18.4,6.6z" />
+        </svg>
+      </button>
+
+      <a href="/logout" title="Logout"
+        style="margin-left: 16px; color: var(--danger); text-decoration: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--panel-bg); border: 1px solid var(--border); transition: all 0.3s ease;"
+        onmouseover="this.style.background='var(--bg-surface-hover)'; this.style.transform='scale(1.05)';"
+        onmouseout="this.style.background='var(--panel-bg)'; this.style.transform='scale(1)';">
+        <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: currentColor;">
+          <path
+            d="M16 17v-3H9v-4h7V7l5 5-5 5M14 2a2 2 0 012 2v2h-2V4H5v16h9v-2h2v2a2 2 0 01-2 2H5a2 2 0 01-2-2V4a2 2 0 012-2h9z" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <div class="dashboard">
+
+    <!-- Left Panel: Global Filters -->
+    <div class="panel" id="panel-filters" style="display: flex; flex-direction: column;">
+      <div class="panel-header">
+        <span>Global Filters</span>
+        <button class="collapse-btn" onclick="togglePanel('panel-filters')" title="Toggle Filter Panel">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Collapsed Icons Stack -->
+      <div class="collapsed-icons-stack">
+        <button class="collapsed-icon-btn" onclick="expandAndFocus('createdDateStart')" title="Created Date">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </button>
+        <button class="collapsed-icon-btn" onclick="expandAndFocus('advtDimensions')" title="Advt Dimensions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"></rect>
+            <rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor" fill-opacity="0.2"></rect>
+          </svg>
+        </button>
+        <button class="collapsed-icon-btn" onclick="expandAndFocus('minWidth')" title="Minimum Dimensions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M5 19H19C20.1 19 21 18.1 21 17V7C21 5.9 20.1 5 19 5H5C3.9 5 3 5.9 3 7V17C3 18.1 3.9 19 5 19Z">
+            </path>
+            <path d="M7 5V9M11 5V8M15 5V9M19 5V8"></path>
+          </svg>
+        </button>
+        <button class="collapsed-icon-btn" onclick="expandAndFocus('edSearch')" title="Edition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <path d="M16 8h2M16 12h2M8 8h5v6H8z" fill="currentColor" fill-opacity="0.2"></path>
+          </svg>
+        </button>
+        <button class="collapsed-icon-btn" onclick="expandAndFocus('bcSearch')" title="Booking Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3" fill="currentColor" fill-opacity="0.2"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <div class="panel-content">
+
+        <!-- Created Date Filter -->
+        <div class="filter-section">
+          <div class="filter-title">Created Date</div>
+          <div style="display: flex; gap: 8px; margin-top: 4px;">
+            <input type="date" id="createdDateStart" class="filter-search" style="margin-bottom: 0; padding: 6px;"
+              onchange="applyFilters()">
+            <span style="color: var(--text-muted); align-self: center; font-size: 0.8rem;">to</span>
+            <input type="date" id="createdDateEnd" class="filter-search" style="margin-bottom: 0; padding: 6px;"
+              onchange="applyFilters()">
+          </div>
+        </div>
+
+        <!-- Advt Dimensions Dropdown Filter -->
+        <div class="filter-section">
+          <div class="filter-title">Advt Dimensions</div>
+          <select id="advtDimensions" class="filter-search" onchange="applyFilters()"
+            style="padding: 6px; border-radius: 8px; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--border); outline: none; width: 100%;">
+            <option value="">All Sizes</option>
+            <option value="FP_HP_Flap">FP / HP / Flap</option>
+            <option value="FP">FP (Above 300 x 400)</option>
+            <option value="HP">HP (Above 300 x Below 300)</option>
+            <option value="Flap">Flap (Below 180 x Above 400)</option>
+          </select>
+        </div>
+
+        <!-- Dimensions Filter -->
+        <div class="filter-section">
+          <div class="filter-title">Minimum Dimensions</div>
+          <div style="display: flex; gap: 8px; margin-top: 4px;">
+            <input type="number" id="minWidth" class="filter-search" style="margin-bottom: 0; padding: 6px;"
+              placeholder="Width &ge;" onchange="applyFilters()" onkeyup="applyFilters()">
+            <input type="number" id="minHeight" class="filter-search" style="margin-bottom: 0; padding: 6px;"
+              placeholder="Height &ge;" onchange="applyFilters()" onkeyup="applyFilters()">
+          </div>
+        </div>
+
+        <!-- Edition Filter -->
+        <div class="filter-section">
+          <div class="filter-title">
+            Edition
+            <span class="filter-actions" onclick="selectAll('ed')">Select All</span>
+          </div>
+          <input type="text" class="filter-search" id="edSearch" placeholder="Search..."
+            onkeyup="filterList('ed'); applyFilters();" style="padding: 6px;">
+          <div class="checkbox-list" id="edList" style="max-height: 120px;"></div>
+        </div>
+
+        <!-- Booking Center Filter -->
+        <div class="filter-section">
+          <div class="filter-title">
+            Booking Center
+            <span class="filter-actions" onclick="selectAll('bc')">Select All</span>
+          </div>
+          <input type="text" class="filter-search" id="bcSearch" placeholder="Search..."
+            onkeyup="filterList('bc'); applyFilters();" style="padding: 6px;">
+          <div class="checkbox-list" id="bcList" style="max-height: 120px;"></div>
+        </div>
+
+        <!-- Support Footer Components -->
+        <div style="margin-top: auto; padding-top: 16px; border-top: 1px dashed var(--border);">
+          <div
+            style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
+            Support & Contact
+          </div>
+          <a href="mailto:mumbai.ewfsupport@timesofindia.com"
+            style="display: flex; align-items: center; gap: 8px; color: var(--accent); text-decoration: none; font-size: 0.8rem; font-weight: 500; transition: color 0.2s;"
+            onmouseover="this.style.color='var(--accent-hover)'" onmouseout="this.style.color='var(--accent)'">
+            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor; flex-shrink: 0;">
+              <path
+                d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+            </svg>
+            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+              title="mumbai.ewfsupport@timesofindia.com">
+              mumbai.ewfsupport@timesofindia.com
+            </span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Middle Panel: Pivot Tables -->
+    <div class="panel" style="display: flex; flex-direction: column;">
+      <div class="panel-header">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span>Agency Name vs Booking Center</span>
+          <span id="agency-table-count" style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;"></span>
+        </div>
+      </div>
+      <div class="table-wrapper" style="border: none; border-radius: 0; background: transparent;">
+        <div class="panel-content" style="padding: 0; overflow: auto;">
+          <div id="agencyTableContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Order ID Details List -->
+    <div class="panel" id="panel-breakdown" style="display: flex; flex-direction: column;">
+      <div class="panel-header">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span>Advt SAP ID Order Breakdown</span>
+          <span id="breakdown-count-badge"
+            style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;"></span>
+        </div>
+        <div id="activeCrossFilterBadge" style="display:none;">
+          <span class="filter-pill" onclick="clearCrossFilter()" title="Reset Matrix Intersections">Clear ✖</span>
+        </div>
+      </div>
+      <div class="table-wrapper" style="border: none; border-radius: 0; background: transparent;">
+
+        <div class="panel-content" style="padding: 0; overflow-y: auto; display: block;">
+          <div id="orderIdTableContainer" style="padding: 10px; padding-bottom: 0;">
+            <div style="color: var(--text-muted); text-align: center; padding: 40px 10px; font-size: 0.8rem;">
+              Click on any count metric within the cross-tab matrix to display structural order-level records here.
+            </div>
+          </div>
+        </div>
+
+        <div id="paginationContainer" class="pagination-container" style="display: none;">
+          <button id="prevPageBtn" class="pagination-btn" onclick="changePage(-1)">&#8592; Prev</button>
+          <span id="pageIndicator" class="pagination-info">Page 1 of 1</span>
+          <button id="nextPageBtn" class="pagination-btn" onclick="changePage(1)">Next &#8594;</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let rawData = [];
+    let filteredData = [];
+    let centerConfig = {};
+    let pubConfig = {};
+
+    // Pivot Matrix Interactive State Trackers
+    let activePivotAgency = null;
+    let explicitBcContext = null;
+    let activePivotEdition = null;
+
+    let validFacetedEditions = new Set();
+    let validFacetedBCs = new Set();
+
+    // Pagination State Variables
+    let currentOrderDataset = [];
+    let currentPage = 1;
+    const rowsPerPage = 50;
+
+    const bcSet = new Set();
+    const edSet = new Set();
+
+    // Issue Feature State
+    let issuesMap = new Map();           // "sap_id||edition" -> [issue, ...]
+    let currentSelectedSapId = null;     // SAP ID currently shown in preview
+    let currentSelectedEdition = null;   // Edition currently shown in preview
+    let activeBreakdownIndex = null;     // Index of active row in main breakdown table
+    let activeLocks = {};                // Real-time lock list from server: {base_sap_id: {username, client_id}}
+    let currentSessionUsername = '';      // Logged-in username returned from server
+    let lockHeartbeatInterval = null;    // Interval to renew the lock
+    const myClientId = Math.random().toString(36).substring(2) + Date.now().toString(36); // Unique client ID for this browser tab
+
+    async function loadData(dateStr) {
+      try {
+        document.getElementById('loading').style.display = 'flex';
+        let url = '/api/data';
+        if (dateStr) {
+          url += `?date=${dateStr}`;
+        }
+        const [dataRes, configRes, pubConfigRes] = await Promise.all([
+          fetch(url),
+          Object.keys(centerConfig).length === 0 ? fetch('/api/config').catch(() => null) : Promise.resolve(null),
+          Object.keys(pubConfig).length === 0 ? fetch('/api/publication-config').catch(() => null) : Promise.resolve(null)
+        ]);
+
+        if (!dataRes.ok) throw new Error('Network response was not ok');
+        const json = await dataRes.json(); //1105 to 1118
+        rawData = json.data.filter(row => row.rate2 && row.cost2 && (!row.sap_id || !/^[a-zA-Z]/.test(row.sap_id)));
+
+        if (configRes && configRes.ok) {
+          const cfg = await configRes.json();
+          centerConfig = cfg.EDITION_GROUPS || {};
+          populateCenterDropdown();
+        }
+
+        if (pubConfigRes && pubConfigRes.ok) {
+          const cfg = await pubConfigRes.json();
+          pubConfig = cfg.PUBLICATION_GROUPS || {};
+          populatePubDropdown();
+        }
+
+        // Repopulate checkboxes based on the loaded data
+        bcSet.clear();
+        edSet.clear();
+        rawData.forEach(row => {
+          if (row.booking_center) bcSet.add(row.booking_center);
+          if (row.edition) edSet.add(row.edition);
+        });
+
+        populateCheckboxList('bcList', Array.from(bcSet).sort(), 'bc');
+        populateCheckboxList('edList', Array.from(edSet).sort(), 'ed');
+
+        applyFilters();
+        // Load issues in parallel (non-blocking — don't wait)
+        loadIssues();
+        document.getElementById('loading').style.display = 'none';
+      } catch (error) {
+        console.error('Error loading data:', error);
+        document.getElementById('loading').innerHTML = `<div style="color:var(--danger); padding:20px;">Error initialization matrix setup.</div>`;
+      }
+    }
+
+    async function loadIssues() {
+      try {
+        const res = await fetch('/api/issues');
+        if (!res.ok) return;
+        const json = await res.json();
+        issuesMap.clear();
+        (json.issues || []).forEach(issue => {
+          // Key by sap_id + edition so same SAP ID on different editions are independent
+          const key = `${issue.sap_id}||${issue.edition || ''}`;
+          if (!issuesMap.has(key)) issuesMap.set(key, []);
+          issuesMap.get(key).push(issue);
+        });
+        // Refresh the breakdown table so red flags update
+        if (currentOrderDataset.length > 0) renderPaginatedTable();
+        refreshModalTable();
+      } catch (e) {
+        console.warn('Could not load issues:', e);
+      }
+    }
+
+    async function pollLocks() {
+      try {
+        const res = await fetch('/api/locks');
+        if (!res.ok) return;
+        const json = await res.json();
+        activeLocks = json.locks || {};
+        currentSessionUsername = json.current_user || '';
+        // Re-render table to update active locks coloring & disabling
+        if (currentOrderDataset.length > 0) renderPaginatedTable();
+      } catch (e) {
+        console.warn('Could not poll locks:', e);
+      }
+    }
+
+    async function acquireLockOnServer(sapId) {
+      try {
+        const res = await fetch('/api/locks/lock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sap_id: sapId, client_id: myClientId })
+        });
+        if (res.status === 409) {
+          const data = await res.json();
+          alert(data.message || 'This SAP ID is currently open by another user.');
+          closeOrderDetailsModal();
+          return false;
+        }
+        return true;
+      } catch (e) {
+        console.warn('Failed to acquire lock:', e);
+        return true; // Fail-open in case of network errors
+      }
+    }
+
+    // Start locks polling immediately
+    pollLocks();
+    setInterval(pollLocks, 4000);
+
+    function populateCenterDropdown() {
+      const select = document.getElementById('centerSelect');
+      Object.keys(centerConfig).sort().forEach(center => {
+        const option = document.createElement('option');
+        option.value = center;
+        option.textContent = center;
+        select.appendChild(option);
+      });
+    }
+
+    function populatePubDropdown() {
+      const select = document.getElementById('pubSelect');
+      select.innerHTML = '<option value="">All Publications</option>';
+      Object.keys(pubConfig).sort().forEach(pub => {
+        const option = document.createElement('option');
+        option.value = pub;
+        option.textContent = pub;
+        select.appendChild(option);
+      });
+    }
+
+    function onCenterChange() {
+      onGroupFilterChange();
+    }
+
+    function onPubChange() {
+      onGroupFilterChange();
+    }
+
+    function onGroupFilterChange() {
+      const selectedCenter = document.getElementById('centerSelect').value;
+      const selectedPub = document.getElementById('pubSelect').value;
+
+      let allowedEditions = null;
+
+      if (selectedCenter && centerConfig[selectedCenter]) {
+        allowedEditions = new Set(centerConfig[selectedCenter].map(e => e.toLowerCase()));
+      }
+
+      if (selectedPub && pubConfig[selectedPub]) {
+        const pubEds = new Set(pubConfig[selectedPub].map(e => e.toLowerCase()));
+        if (allowedEditions === null) {
+          allowedEditions = pubEds;
+        } else {
+          allowedEditions = new Set([...allowedEditions].filter(x => pubEds.has(x)));
+        }
+      }
+
+      let allowedBCs = null;
+      if (allowedEditions !== null) {
+        allowedBCs = new Set();
+        rawData.forEach(row => {
+          if (row.edition && allowedEditions.has(row.edition.toLowerCase()) && row.booking_center) {
+            allowedBCs.add(row.booking_center.toLowerCase());
+          }
+        });
+      }
+
+      // Update Edition checkboxes
+      document.querySelectorAll('#edList .checkbox-item').forEach(item => {
+        const cb = item.querySelector('.ed-cb');
+        if (!cb) return;
+        const valLower = cb.value.toLowerCase();
+
+        if (allowedEditions) {
+          if (allowedEditions.has(valLower)) {
+            item.dataset.centerAllowed = 'true';
+            cb.checked = true;
+          } else {
+            item.dataset.centerAllowed = 'false';
+            cb.checked = false;
+          }
+        } else {
+          item.dataset.centerAllowed = 'true';
+          cb.checked = true;
+        }
+      });
+
+      // Update Booking Center checkboxes
+      document.querySelectorAll('#bcList .checkbox-item').forEach(item => {
+        const cb = item.querySelector('.bc-cb');
+        if (!cb) return;
+        const valLower = cb.value.toLowerCase();
+
+        if (allowedBCs) {
+          if (allowedBCs.has(valLower)) {
+            item.dataset.centerAllowed = 'true';
+            cb.checked = true;
+          } else {
+            item.dataset.centerAllowed = 'false';
+            cb.checked = false;
+          }
+        } else {
+          item.dataset.centerAllowed = 'true';
+          cb.checked = true;
+        }
+      });
+
+      applyFilters();
+    }
+
+    function onProcDateChange() {
+      const selectedDate = document.getElementById('procDate').value;
+      loadData(selectedDate);
+    }
+
+    function populateCheckboxList(containerId, items, prefix) {
+      const container = document.getElementById(containerId);
+      let html = '';
+      items.forEach(item => {
+        if (!item) return;
+        const id = `${prefix}_${item.replace(/[^a-zA-Z0-9]/g, '_')}`;
+        html += `
+        <div class="checkbox-item" data-value="${item.toLowerCase()}">
+          <input type="checkbox" id="${id}" value="${item}" class="${prefix}-cb" checked onchange="applyFilters()">
+          <label for="${id}" title="${item}">${item}</label>
+        </div>
+      `;
+      });
+      container.innerHTML = html;
+    }
+
+    function selectAll(prefix) {
+      const items = document.querySelectorAll(`#${prefix}List .checkbox-item`);
+      let visibleCheckboxes = [];
+      items.forEach(item => {
+        if (item.style.display !== 'none') {
+          const cb = item.querySelector(`.${prefix}-cb`);
+          if (cb) visibleCheckboxes.push(cb);
+        }
+      });
+
+      if (visibleCheckboxes.length === 0) return;
+
+      let allChecked = true;
+      visibleCheckboxes.forEach(cb => { if (!cb.checked) allChecked = false; });
+      visibleCheckboxes.forEach(cb => { cb.checked = !allChecked; });
+      applyFilters();
+    }
+
+    function filterList(prefix) {
+      const searchVal = document.getElementById(`${prefix}Search`).value.toLowerCase();
+      const items = document.querySelectorAll(`#${prefix}List .checkbox-item`);
+      items.forEach(item => {
+        const isCenterAllowed = item.dataset.centerAllowed !== 'false';
+        if (item.getAttribute('data-value').includes(searchVal) && isCenterAllowed) {
+          item.style.display = 'flex';
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    }
+
+    function getCheckedValues(prefix) {
+      const checkboxes = document.querySelectorAll(`.${prefix}-cb:checked`);
+      return Array.from(checkboxes).map(cb => cb.value);
+    }
+
+    function applyFilters() {
+      const selectedBC = new Set(getCheckedValues('bc'));
+      const selectedEd = new Set(getCheckedValues('ed'));
+
+      validFacetedEditions.clear();
+      validFacetedBCs.clear();
+
+      const bcSearchVal = document.getElementById('bcSearch').value.trim().toLowerCase();
+      const edSearchVal = document.getElementById('edSearch').value.trim().toLowerCase();
+
+      const minWidth = parseFloat(document.getElementById('minWidth').value) || 0;
+      const minHeight = parseFloat(document.getElementById('minHeight').value) || 0;
+      const advtDimensions = document.getElementById('advtDimensions').value;
+
+      const procDate = document.getElementById('procDate').value;
+      const createdDateStart = document.getElementById('createdDateStart').value;
+      const createdDateEnd = document.getElementById('createdDateEnd').value;
+      const orderIdSearch = document.getElementById('orderIdSearch').value.trim().toLowerCase();
+      const agencyFilter = document.getElementById('agencyFilter').value.trim().toLowerCase();
+
+      filteredData = rawData.filter(row => {
+        let bcMatch = selectedBC.has(row.booking_center);
+        if (bcMatch && bcSearchVal) {
+          bcMatch = row.booking_center && row.booking_center.toLowerCase().includes(bcSearchVal);
+        }
+
+        let edMatch = selectedEd.has(row.edition);
+        if (edMatch && edSearchVal) {
+          edMatch = row.edition && row.edition.toLowerCase().includes(edSearchVal);
+        }
+
+        const widthMatch = row.rate2 >= minWidth;
+        const heightMatch = row.cost2 >= minHeight;
+
+        let dimMatch = true;
+        const w = row.rate2 || 0;
+        const h = row.cost2 || 0;
+        if (advtDimensions === 'FP_HP_Flap') {
+          const isFP = (w > 300 && h > 400);
+          const isHP = (w > 300 && h < 300);
+          const isFlap = (w < 180 && h > 400);
+          if (!(isFP || isHP || isFlap)) dimMatch = false;
+        } else if (advtDimensions === 'FP') {
+          if (!(w > 300 && h > 400)) dimMatch = false;
+        } else if (advtDimensions === 'HP') {
+          if (!(w > 300 && h < 300)) dimMatch = false;
+        } else if (advtDimensions === 'Flap') {
+          if (!(w < 180 && h > 400)) dimMatch = false;
+        }
+
+        let procMatch = true;
+        if (procDate) {
+          const rowProcDate = row.pub_date ? row.pub_date.slice(0, 10) : ""; // # Change code publish to pub_date
+          if (rowProcDate !== procDate) procMatch = false;
+        }
+
+        let createdMatch = true;
+        if (createdDateStart) {
+          const rowCreatedDate = row.created ? row.created.slice(0, 10) : "";
+          if (rowCreatedDate < createdDateStart) createdMatch = false;
+        }
+        if (createdDateEnd) {
+          const rowCreatedDate = row.created ? row.created.slice(0, 10) : "";
+          if (rowCreatedDate > createdDateEnd) createdMatch = false;
+        }
+
+        let orderIdMatch = true;
+        if (orderIdSearch && (!row.sap_id || !row.sap_id.toLowerCase().includes(orderIdSearch))) orderIdMatch = false;
+
+        let agencyMatch = true;
+        if (agencyFilter && (!row.agency || !row.agency.toLowerCase().includes(agencyFilter))) agencyMatch = false;
+
+        let validSapId = true;
+        if (row.sap_id && /^[a-zA-Z]/.test(row.sap_id)) validSapId = false;
+
+        const baseMatch = widthMatch && heightMatch && dimMatch && procMatch && createdMatch && orderIdMatch && agencyMatch && validSapId;
+
+        if (baseMatch) {
+            let crossMatch = true;
+            if (activePivotAgency && row.agency !== activePivotAgency) crossMatch = false;
+            
+            if (crossMatch) {
+                let bcMatchInner = true;
+                if (explicitBcContext && row.booking_center !== explicitBcContext) bcMatchInner = false;
+                if (bcMatchInner && bcMatch && row.edition) {
+                    validFacetedEditions.add(row.edition.toLowerCase());
+                }
+
+                let edMatchInner = true;
+                if (activePivotEdition && row.edition !== activePivotEdition) edMatchInner = false;
+                if (edMatchInner && edMatch && row.booking_center && row.booking_center.trim() !== '') {
+                    validFacetedBCs.add(row.booking_center.toLowerCase());
+                }
+            }
+        }
+
+        return baseMatch && bcMatch && edMatch;
+      });
+
+      // Deduplicate: for same sap_id + edition, keep only the row with the latest assign date
+      const dedupeMap = new Map();
+      filteredData.forEach(r => {
+        const key = `${r.sap_id}||${r.edition}`;
+        const existing = dedupeMap.get(key);
+        if (!existing) {
+          dedupeMap.set(key, r);
+        } else {
+          const existingAssign = existing.assign || "";
+          const currAssign = r.assign || "";
+          if (currAssign > existingAssign) {
+            dedupeMap.set(key, r);
+          }
+        }
+      });
+      filteredData = Array.from(dedupeMap.values());
+
+      // Apply cross-filtering by clicked pivot table cell or breakdown table cell (if active)
+      if (activePivotAgency || explicitBcContext || activePivotEdition) {
+        filteredData = filteredData.filter(row => {
+          if (activePivotAgency && row.agency !== activePivotAgency) return false;
+          if (explicitBcContext && row.booking_center !== explicitBcContext) return false;
+          if (activePivotEdition && row.edition !== activePivotEdition) return false;
+          return true;
+        });
+      }
+
+      currentPage = 1;
+      updateDashboard();
+    }
+
+    function updateDashboard() {
+      const countStr = filteredData.length.toLocaleString();
+      document.getElementById('kpi-total-count').innerText = countStr;
+
+      const agencyHeaderCount = document.getElementById('agency-table-count');
+      if (agencyHeaderCount) agencyHeaderCount.innerText = `(${countStr} total)`;
+
+      filterList('bc');
+      filterList('ed');
+      updateCheckboxCounts();
+
+      const bcHeaders = Array.from(bcSet).sort();
+      renderPivotTable('agencyTableContainer', 'agency', bcHeaders);
+
+      prepareOrderIdData();
+    }
+
+    function updateCheckboxCounts() {
+      const edCounts = {};
+      const bcCounts = {};
+
+      filteredData.forEach(row => {
+        if (row.edition) {
+          const edLower = row.edition.toLowerCase();
+          edCounts[edLower] = (edCounts[edLower] || 0) + 1;
+        }
+        if (row.booking_center) {
+          const bcLower = row.booking_center.toLowerCase();
+          bcCounts[bcLower] = (bcCounts[bcLower] || 0) + 1;
+        }
+      });
+
+      const isPivotSelected = !!(activePivotAgency || explicitBcContext || activePivotEdition);
+
+      document.querySelectorAll('#edList .checkbox-item').forEach(item => {
+        const valLower = item.getAttribute('data-value');
+        const count = edCounts[valLower] || 0;
+        let badge = item.querySelector('.count-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'count-badge';
+          badge.style.cssText = 'margin-left: auto; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; padding: 1px 6px; background: var(--bg-surface-hover); border-radius: 10px; flex-shrink: 0;';
+          item.appendChild(badge);
+        }
+        badge.textContent = count.toLocaleString();
+        item.style.opacity = (count === 0) ? '0.45' : '1';
+
+        const isCenterAllowed = item.dataset.centerAllowed !== 'false';
+        item.style.display = (validFacetedEditions.has(valLower) && isCenterAllowed) ? 'flex' : 'none';
+      });
+
+      document.querySelectorAll('#bcList .checkbox-item').forEach(item => {
+        const valLower = item.getAttribute('data-value');
+        const count = bcCounts[valLower] || 0;
+        let badge = item.querySelector('.count-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'count-badge';
+          badge.style.cssText = 'margin-left: auto; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; padding: 1px 6px; background: var(--bg-surface-hover); border-radius: 10px; flex-shrink: 0;';
+          item.appendChild(badge);
+        }
+        badge.textContent = count.toLocaleString();
+        item.style.opacity = (count === 0) ? '0.45' : '1';
+
+        const isCenterAllowed = item.dataset.centerAllowed !== 'false';
+        item.style.display = (validFacetedBCs.has(valLower) && isCenterAllowed) ? 'flex' : 'none';
+      });
+    }
+
+    function renderPivotTable(containerId, rowField, bcHeaders) {
+      const pivot = {};
+      let grandTotal = 0;
+      const colTotals = {};
+      bcHeaders.forEach(bc => colTotals[bc] = 0);
+
+      filteredData.forEach(row => {
+        const rowName = row[rowField];
+        const bc = row.booking_center;
+        if (!rowName) return;
+
+        if (!pivot[rowName]) {
+          pivot[rowName] = { total: 0 };
+          bcHeaders.forEach(b => pivot[rowName][b] = 0);
+        }
+        pivot[rowName][bc]++;
+        pivot[rowName].total++;
+
+        colTotals[bc]++;
+        grandTotal++;
+      });
+
+      // Filter out zero-count columns and sort booking centers in descending order of column totals
+      const activeBcHeaders = bcHeaders.filter(bc => colTotals[bc] > 0);
+      activeBcHeaders.sort((a, b) => colTotals[b] - colTotals[a]);
+
+      if (activeBcHeaders.length === 0) {
+        document.getElementById(containerId).innerHTML = `
+          <div style="color: var(--text-muted); text-align: center; padding: 40px 10px; font-size: 0.8rem;">
+            No data matches the current filters.
+          </div>`;
+        return;
+      }
+
+      const sortedRows = Object.entries(pivot)
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 50);
+
+      let html = `<table><thead><tr><th>Agency Name</th>`;
+      activeBcHeaders.forEach(bc => html += `<th>${bc}</th>`);
+      html += `<th>Total</th></tr></thead><tbody>`;
+
+      sortedRows.forEach(([name, data]) => {
+        html += `<tr><td title="${name}">${name}</td>`;
+        activeBcHeaders.forEach(bc => {
+          const val = data[bc];
+          if (val === 0) {
+            html += `<td class="td-zero"></td>`;
+          } else {
+            const isCurrentActive = (activePivotAgency === name && explicitBcContext === bc);
+            html += `<td class="clickable-metric ${isCurrentActive ? 'active-pivot-cell' : ''}" onclick="setCrossFilter('${escapeHtml(name)}', '${escapeHtml(bc)}')">${val.toLocaleString()}</td>`;
+          }
+        });
+        const isRowActive = (activePivotAgency === name && !explicitBcContext);
+        html += `<td class="td-total clickable-metric ${isRowActive ? 'active-pivot-cell' : ''}" onclick="setCrossFilter('${escapeHtml(name)}', null)">${data.total.toLocaleString()}</td></tr>`;
+      });
+
+      html += `</tbody><tfoot><tr><td>Total</td>`;
+      activeBcHeaders.forEach(bc => {
+        const isColActive = (!activePivotAgency && explicitBcContext === bc);
+        html += `<td class="clickable-metric ${isColActive ? 'active-pivot-cell' : ''}" onclick="setCrossFilter(null, '${escapeHtml(bc)}')">${colTotals[bc].toLocaleString()}</td>`;
+      });
+      html += `<td class="td-total" onclick="clearCrossFilter()">${grandTotal.toLocaleString()}</td></tr></tfoot></table>`;
+
+      document.getElementById(containerId).innerHTML = html;
+    }
+
+    function setCrossFilter(agencyName, bookingCenter, editionName) {
+      if (agencyName !== undefined) activePivotAgency = agencyName;
+      if (bookingCenter !== undefined) explicitBcContext = bookingCenter;
+      if (editionName !== undefined) activePivotEdition = editionName;
+
+      updateCrossFilterBadge();
+      currentPage = 1;
+      applyFilters();
+    }
+
+    function clearCrossFilter(filterType) {
+      if (filterType === 'agency') activePivotAgency = null;
+      else if (filterType === 'bc') explicitBcContext = null;
+      else if (filterType === 'ed') activePivotEdition = null;
+      else {
+        activePivotAgency = null;
+        explicitBcContext = null;
+        activePivotEdition = null;
+      }
+      updateCrossFilterBadge();
+
+      currentPage = 1;
+      applyFilters();
+    }
+
+    function updateCrossFilterBadge() {
+      const badgeContainer = document.getElementById('activeCrossFilterBadge');
+      if (!badgeContainer) return;
+
+      if (activePivotAgency || explicitBcContext || activePivotEdition) {
+        badgeContainer.innerHTML = `<span class="filter-pill" onclick="clearCrossFilter()" title="Clear active cross-filters">Clear ✖</span>`;
+        badgeContainer.style.display = 'block';
+      } else {
+        badgeContainer.innerHTML = '';
+        badgeContainer.style.display = 'none';
+      }
+    }
+
+    function prepareOrderIdData() {
+      currentOrderDataset = filteredData;
+
+      if (activePivotAgency) {
+        currentOrderDataset = currentOrderDataset.filter(r => r.agency === activePivotAgency);
+      }
+      if (explicitBcContext) {
+        currentOrderDataset = currentOrderDataset.filter(r => r.booking_center === explicitBcContext);
+      }
+      if (activePivotEdition) {
+        currentOrderDataset = currentOrderDataset.filter(r => r.edition === activePivotEdition);
+      }
+
+      // Hide Advt SAP IDs starting with alphabets
+      currentOrderDataset = currentOrderDataset.filter(r => {
+        if (!r.sap_id) return true;
+        return !/^[a-zA-Z]/.test(r.sap_id);
+      });
+
+      // Deduplicate: for same sap_id + edition, keep only the row with the latest assign date
+      const dedupeMap = new Map();
+      currentOrderDataset.forEach(r => {
+        const key = `${r.sap_id}||${r.edition}`;
+        const existing = dedupeMap.get(key);
+        if (!existing) {
+          dedupeMap.set(key, r);
+        } else {
+          const existingAssign = existing.assign || "";
+          const currAssign = r.assign || "";
+          if (currAssign > existingAssign) {
+            dedupeMap.set(key, r);
+          }
+        }
+      });
+      
+      const sapMap = new Map();
+      Array.from(dedupeMap.values()).forEach(r => {
+        const baseSapId = r.sap_id ? r.sap_id.split('_')[0] : r.sap_id;
+        if (!sapMap.has(baseSapId)) {
+          sapMap.set(baseSapId, { ...r, sap_id: baseSapId, _originalSapIds: new Set([r.sap_id]), _editionCount: 1, _editions: new Set([r.edition]) });
+        } else {
+          const existing = sapMap.get(baseSapId);
+          existing._editions.add(r.edition);
+          existing._originalSapIds.add(r.sap_id);
+          existing._editionCount = existing._editions.size;
+        }
+      });
+      
+      currentOrderDataset = Array.from(sapMap.values());
+      currentOrderDataset.forEach(r => {
+        r.edition = r._editionCount.toString();
+      });
+
+      // Sort by marked issues on top
+      currentOrderDataset.sort((a, b) => {
+        const checkIssue = (row) => {
+            if (row._editions && row._originalSapIds) {
+                for (let origSap of row._originalSapIds) {
+                    for (let ed of row._editions) {
+                        if (issuesMap.has(`${origSap}||${ed}`)) return 1;
+                    }
+                }
+                return 0;
+            }
+            return issuesMap.has(`${row.sap_id}||${row.edition || ''}`) ? 1 : 0;
+        };
+        const hasIssueA = checkIssue(a);
+        const hasIssueB = checkIssue(b);
+        return hasIssueB - hasIssueA; // descending so 1 is before 0
+      });
+
+      const breakdownHeaderCount = document.getElementById('breakdown-count-badge');
+      if (breakdownHeaderCount) breakdownHeaderCount.innerText = `(${currentOrderDataset.length.toLocaleString()} total)`;
+
+      renderPaginatedTable();
+    }
+
+    function renderPaginatedTable() {
+      const container = document.getElementById('orderIdTableContainer');
+      const paginationControls = document.getElementById('paginationContainer');
+
+      if (currentOrderDataset.length === 0) {
+        container.innerHTML = `<div style="color: var(--text-muted); text-align: center; padding: 30px;">No exact order parameters found matching current search context.</div>`;
+        paginationControls.style.display = 'none';
+        return;
+      }
+
+      const totalPages = Math.ceil(currentOrderDataset.length / rowsPerPage);
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * rowsPerPage;
+      const endIndex = startIndex + rowsPerPage;
+      const displayList = currentOrderDataset.slice(startIndex, endIndex);
+
+      let html = `<table>
+                  <thead>
+                    <tr>
+                      <th>Advt SAP ID</th>
+                      <th>Edition</th>
+                      <th>Booking Center</th>
+                      <th>Size (in mm)</th>
+                    </tr>
+                  </thead>
+                  <tbody>`;
+
+      displayList.forEach((row, idx) => {
+        const orderId = row.sap_id || "N/A";
+        const baseSapId = orderId.split('_')[0];
+        const ed = row.edition || "N/A";
+        const bc = row.booking_center || "N/A";
+        const dims = (row.rate2 && row.cost2) ? `${row.rate2} x ${row.cost2}` : '';
+        const datasetIndex = startIndex + idx;
+        
+        let hasIssue = false;
+        if (row._editions && row._originalSapIds) {
+            for (let origSap of row._originalSapIds) {
+                for (let ed of row._editions) {
+                    if (issuesMap.has(`${origSap}||${ed}`)) {
+                        hasIssue = true;
+                        break;
+                    }
+                }
+                if (hasIssue) break;
+            }
+        } else {
+            hasIssue = issuesMap.has(`${row.sap_id}||${row.edition || ''}`);
+        }
+
+        const lockedBy = activeLocks[baseSapId];
+        const isLockedByOther = lockedBy && lockedBy.client_id !== myClientId;
+
+        let rowClasses = [];
+        if (hasIssue) rowClasses.push('issue-row-flag');
+        if (datasetIndex === activeBreakdownIndex) rowClasses.push('active-sap-highlight');
+        if (isLockedByOther) rowClasses.push('locked-by-other');
+        const rowClassAttr = rowClasses.length > 0 ? ` class="${rowClasses.join(' ')}"` : '';
+
+        const warnIcon = hasIssue ? '<span class="issue-warn-icon" title="Issue raised on this SAP ID + Edition">⚠️</span>' : '';
+
+        let actionHtml = '';
+        if (isLockedByOther) {
+          actionHtml = `<span class="clickable-sap-id locked-sap-id" title="Locked by ${lockedBy.username}">${orderId}</span>${warnIcon}`;
+        } else {
+          actionHtml = `<span class="clickable-sap-id" onclick="showOrderDetails(${datasetIndex})">${orderId}</span>${warnIcon}`;
+        }
+
+        const isEdActive = (activePivotEdition === ed);
+        const isBcActive = (explicitBcContext === bc);
+
+        const edHtml = (ed && ed !== "N/A")
+          ? `<span class="clickable-metric ${isEdActive ? 'active-pivot-cell' : ''}" style="cursor:pointer; padding:2px 6px; border-radius:4px; font-weight:500;" onclick="setCrossFilter(undefined, undefined, '${escapeHtml(ed)}')" title="Click to filter by Edition: ${escapeHtml(ed)}">${escapeHtml(ed)}</span>`
+          : ed;
+
+        const bcHtml = (bc && bc !== "N/A")
+          ? `<span class="clickable-metric ${isBcActive ? 'active-pivot-cell' : ''}" style="cursor:pointer; padding:2px 6px; border-radius:4px; font-weight:500;" onclick="setCrossFilter(undefined, '${escapeHtml(bc)}', undefined)" title="Click to filter by Booking Center: ${escapeHtml(bc)}">${escapeHtml(bc)}</span>`
+          : bc;
+
+        html += `<tr${rowClassAttr}>
+                <td style="text-align:left; font-weight:600; font-family:monospace;">
+                  ${actionHtml}
+                </td>
+                <td>${edHtml}</td>
+                <td>${bcHtml}</td>
+                <td style="color:var(--text-muted); font-size:0.7rem;">${dims}</td>
+               </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+
+      if (totalPages > 1) {
+        paginationControls.style.display = 'flex';
+        document.getElementById('pageIndicator').innerText = `Page ${currentPage} of ${totalPages} (${currentOrderDataset.length.toLocaleString()} total)`;
+
+        document.getElementById('prevPageBtn').disabled = (currentPage === 1);
+        document.getElementById('nextPageBtn').disabled = (currentPage === totalPages);
+      } else {
+        paginationControls.style.display = 'none';
+        container.innerHTML += `<div style="font-size:0.7rem; color:var(--text-muted); text-align:center; padding:8px; border-top:1px dashed var(--border)">
+                                Showing all ${currentOrderDataset.length.toLocaleString()} records.
+                              </div>`;
+      }
+    }
+
+    function changePage(directionDelta) {
+      currentPage += directionDelta;
+      renderPaginatedTable();
+      document.querySelector('#orderIdTableContainer').parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function togglePanel(panelId) {
+      const panel = document.getElementById(panelId);
+      if (panel) {
+        panel.classList.toggle('collapsed');
+        const dashboard = document.querySelector('.dashboard');
+        if (panelId === 'panel-filters') {
+          dashboard.classList.toggle('filters-collapsed', panel.classList.contains('collapsed'));
+        }
+      }
+    }
+
+    function expandAndFocus(inputId) {
+      const panel = document.getElementById('panel-filters');
+      if (panel && panel.classList.contains('collapsed')) {
+        togglePanel('panel-filters');
+      }
+      setTimeout(() => {
+        const input = document.getElementById(inputId);
+        if (input) {
+          input.focus();
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+          // Temporary highlight/glow effect to stand out premiumly
+          input.style.transition = 'all 0.3s ease';
+          input.style.borderColor = 'var(--accent)';
+          input.style.boxShadow = '0 0 0 4px var(--accent-glow)';
+
+          setTimeout(() => {
+            input.style.boxShadow = '';
+            input.style.borderColor = '';
+          }, 1500);
+        }
+      }, 350); // Matches the collapse panel transition duration plus a short buffer
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // Check local storage, default to 'light' if nothing is saved yet
+    let currentTheme = localStorage.getItem('theme') || 'light';
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('moonIcon').style.display = 'block';
+        document.getElementById('sunIcon').style.display = 'none';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        document.getElementById('moonIcon').style.display = 'none';
+        document.getElementById('sunIcon').style.display = 'block';
+      }
+      localStorage.setItem('theme', theme);
+    }
+
+    function toggleTheme() {
+      currentTheme = (currentTheme === 'light') ? 'dark' : 'light';
+      applyTheme(currentTheme);
+    }
+
+    // Run immediately on page load to set initial state
+    applyTheme(currentTheme);
+
+    // Modal Functions for SAP ID Order Details
+    let currentMatchingRows = [];
+
+    async function showOrderDetails(index) {
+      const row = currentOrderDataset[index];
+      if (!row) return;
+
+      activeBreakdownIndex = index;
+      renderPaginatedTable();
+
+      const orderId = row.sap_id || "N/A";
+
+      // Attempt to acquire lock on the server
+      const lockAcquired = await acquireLockOnServer(orderId);
+      if (!lockAcquired) {
+        activeBreakdownIndex = null;
+        renderPaginatedTable();
+        return;
+      }
+
+      // Start lock heartbeat (renew every 4 seconds)
+      if (lockHeartbeatInterval) clearInterval(lockHeartbeatInterval);
+      lockHeartbeatInterval = setInterval(() => {
+        if (currentSelectedSapId) {
+          acquireLockOnServer(currentSelectedSapId);
+        }
+      }, 4000);
+      const prefix = orderId.split('_')[0];
+      document.getElementById('modalSapIdTitle').innerText = prefix;
+
+      // Reset and populate the filter dropdown on open
+      const dropdown = document.getElementById('modalSapDropdown');
+      dropdown.innerHTML = '<option value="">All SAP IDs</option>';
+      dropdown.value = "";
+
+      const edDropdown = document.getElementById('modalEditionDropdown');
+      edDropdown.innerHTML = '<option value="">All Editions</option>';
+      edDropdown.value = "";
+
+      // Filter rawData to find all rows sharing the same prefix (e.g. 27036668_1, 27036668_5)
+      const matchingRows = rawData.filter(r => r.sap_id && r.sap_id.split('_')[0] === prefix);
+
+      // Sort matching rows naturally by sap_id so that _1, _2, _5 appear in correct order
+      //matchingRows.sort((a, b) => {
+      // return a.sap_id.localeCompare(b.sap_id, undefined, { numeric: true });
+      //});
+      // Sort matching rows by processed date & time (pub_date Date & Time) in descending order
+      matchingRows.sort((a, b) => {
+        const valA = a.assign || "";
+        const valB = b.assign || "";
+        if (valA === valB) return 0;
+        if (!valA) return 1;
+        if (!valB) return -1;
+        return valB.localeCompare(valA);
+      }); // Change code publish to pub_date
+
+      // Deduplicate: for same sap_id + edition, keep only the row with the latest assign date
+      const dedupeMap = new Map();
+      matchingRows.forEach(r => {
+        const key = `${r.sap_id}||${r.edition}`;
+        const existing = dedupeMap.get(key);
+        if (!existing) {
+          dedupeMap.set(key, r);
+        } else {
+          // Already sorted desc, so first entry is latest — but guard just in case
+          const existingAssign = existing.assign || "";
+          const currAssign = r.assign || "";
+          if (currAssign > existingAssign) {
+            dedupeMap.set(key, r);
+          }
+        }
+      });
+      const dedupedRows = Array.from(dedupeMap.values());
+      // Sort deduped rows: issues raised on top first, then by assign date descending
+      dedupedRows.sort((a, b) => {
+        const hasIssueA = issuesMap.has(`${a.sap_id}||${a.edition || ''}`) ? 1 : 0;
+        const hasIssueB = issuesMap.has(`${b.sap_id}||${b.edition || ''}`) ? 1 : 0;
+        if (hasIssueA !== hasIssueB) {
+          return hasIssueB - hasIssueA;
+        }
+        const valA = a.assign || "";
+        const valB = b.assign || "";
+        if (valA === valB) return 0;
+        if (!valA) return 1;
+        if (!valB) return -1;
+        return valB.localeCompare(valA);
+      });
+
+      currentMatchingRows = dedupedRows;
+
+      // Get unique sap_ids to populate the dropdown filter options
+      const uniqueOrderIds = [...new Set(dedupedRows.map(r => r.sap_id))];
+      uniqueOrderIds.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); //added
+      uniqueOrderIds.forEach(oId => {
+        const opt = document.createElement('option');
+        opt.value = oId;
+        opt.textContent = oId;
+        dropdown.appendChild(opt);
+      });
+
+      // Get unique editions to populate the dropdown filter options (sorted alphabetically)
+      const uniqueEditions = [...new Set(dedupedRows.map(r => r.edition).filter(Boolean))];
+      uniqueEditions.sort((a, b) => a.localeCompare(b));
+      uniqueEditions.forEach(ed => {
+        const opt = document.createElement('option');
+        opt.value = ed;
+        opt.textContent = ed;
+        edDropdown.appendChild(opt);
+      });
+
+
+      let html = '';
+      dedupedRows.forEach((r, idx) => {
+        const oId = r.sap_id || "N/A";
+        const assignTime = r.assign || "N/A";
+        const pubDate = r.pub_date || "N/A";
+        const ed = r.edition || "N/A";
+        const bc = r.booking_center || "N/A";
+        const dims = (r.rate2 && r.cost2) ? `${r.rate2} x ${r.cost2} mm` : '';
+        const agency = r.agency || "N/A";
+        const client = r.client || "N/A";
+
+        const hasIssue = issuesMap.has(`${oId}||${r.edition || ''}`);
+        const trClassAttr = hasIssue ? ' class="issue-row-flag"' : '';
+        const idStyleColor = hasIssue ? '#10b981' : 'var(--accent)';
+        const warnIcon = hasIssue ? ' <span class="issue-warn-icon" title="Issue raised on this SAP ID + Edition">⚠️</span>' : '';
+
+        html += `<tr style="cursor: pointer;" onclick="selectModalRow(this, ${idx})"${trClassAttr}>
+                <td style="font-family:monospace; font-weight:600; color:${idStyleColor};">${oId}${warnIcon}</td>
+                <td style="font-family:monospace; color:var(--text-muted); font-size:0.75rem;">${assignTime}</td>
+                <td style="font-family:monospace; color:var(--text-muted); font-size:0.75rem;">${pubDate}</td>
+                <td>${ed}</td>
+                <td>${bc}</td>
+                <td>${dims}</td>
+                <td title="${agency}">${agency}</td>
+                <td title="${client}">${client}</td>
+               </tr>`;
+      }); // Change code publish to pub_date and publishTime to assignTime
+
+      document.getElementById('modalTableBody').innerHTML = html;
+
+      // Select the clicked row or first (top issue) row by default on open
+      if (dedupedRows.length > 0) {
+        setTimeout(() => {
+          let selectIdx = dedupedRows.findIndex(r => r.sap_id === row.sap_id && (r.edition || '') === (row.edition || ''));
+          if (selectIdx === -1) selectIdx = 0;
+          const targetRowEl = document.querySelectorAll('#modalTableBody tr')[selectIdx];
+          if (targetRowEl) selectModalRow(targetRowEl, selectIdx);
+        }, 50);
+      } else {
+        updatePreviewCard(null);
+      }
+
+      const overlay = document.getElementById('orderDetailsModal');
+      overlay.style.display = 'flex';
+      // Force reflow
+      overlay.offsetHeight;
+      overlay.classList.add('active');
+    }
+
+    function refreshModalTable() {
+      const modal = document.getElementById('orderDetailsModal');
+      if (!modal || !modal.classList.contains('active')) return;
+
+      const prefixEl = document.getElementById('modalSapIdTitle');
+      if (!prefixEl) return;
+      const prefix = prefixEl.innerText.trim();
+      if (!prefix || prefix === 'N/A') return;
+
+      const matchingRows = rawData.filter(r => r.sap_id && r.sap_id.split('_')[0] === prefix);
+
+      const dedupeMap = new Map();
+      matchingRows.forEach(r => {
+        const key = `${r.sap_id}||${r.edition}`;
+        const existing = dedupeMap.get(key);
+        if (!existing) {
+          dedupeMap.set(key, r);
+        } else {
+          const existingAssign = existing.assign || "";
+          const currAssign = r.assign || "";
+          if (currAssign > existingAssign) {
+            dedupeMap.set(key, r);
+          }
+        }
+      });
+      const dedupedRows = Array.from(dedupeMap.values());
+
+      dedupedRows.sort((a, b) => {
+        const hasIssueA = issuesMap.has(`${a.sap_id}||${a.edition || ''}`) ? 1 : 0;
+        const hasIssueB = issuesMap.has(`${b.sap_id}||${b.edition || ''}`) ? 1 : 0;
+        if (hasIssueA !== hasIssueB) {
+          return hasIssueB - hasIssueA;
+        }
+        const valA = a.assign || "";
+        const valB = b.assign || "";
+        if (valA === valB) return 0;
+        if (!valA) return 1;
+        if (!valB) return -1;
+        return valB.localeCompare(valA);
+      });
+
+      currentMatchingRows = dedupedRows;
+
+      let html = '';
+      dedupedRows.forEach((r, idx) => {
+        const oId = r.sap_id || "N/A";
+        const assignTime = r.assign || "N/A";
+        const pubDate = r.pub_date || "N/A";
+        const ed = r.edition || "N/A";
+        const bc = r.booking_center || "N/A";
+        const dims = (r.rate2 && r.cost2) ? `${r.rate2} x ${r.cost2} mm` : '';
+        const agency = r.agency || "N/A";
+        const client = r.client || "N/A";
+
+        const hasIssue = issuesMap.has(`${oId}||${r.edition || ''}`);
+        const trClassAttr = hasIssue ? ' class="issue-row-flag"' : '';
+        const idStyleColor = hasIssue ? '#10b981' : 'var(--accent)';
+        const warnIcon = hasIssue ? ' <span class="issue-warn-icon" title="Issue raised on this SAP ID + Edition">⚠️</span>' : '';
+
+        html += `<tr style="cursor: pointer;" onclick="selectModalRow(this, ${idx})"${trClassAttr}>
+                <td style="font-family:monospace; font-weight:600; color:${idStyleColor};">${oId}${warnIcon}</td>
+                <td style="font-family:monospace; color:var(--text-muted); font-size:0.75rem;">${assignTime}</td>
+                <td style="font-family:monospace; color:var(--text-muted); font-size:0.75rem;">${pubDate}</td>
+                <td>${ed}</td>
+                <td>${bc}</td>
+                <td>${dims}</td>
+                <td title="${agency}">${agency}</td>
+                <td title="${client}">${client}</td>
+               </tr>`;
+      });
+
+      document.getElementById('modalTableBody').innerHTML = html;
+
+      if (dedupedRows.length > 0) {
+        let selectIdx = dedupedRows.findIndex(r => r.sap_id === currentSelectedSapId && (r.edition || '') === (currentSelectedEdition || ''));
+        if (selectIdx === -1) selectIdx = 0;
+        const targetRowEl = document.querySelectorAll('#modalTableBody tr')[selectIdx];
+        if (targetRowEl) selectModalRow(targetRowEl, selectIdx);
+      }
+    }
+
+    function filterModalRowsDropdown() {
+      const selectedId = document.getElementById('modalSapDropdown').value.trim().toLowerCase();
+      const selectedEdition = document.getElementById('modalEditionDropdown').value.trim().toLowerCase();
+      const rows = document.querySelectorAll('#modalTableBody tr');
+      let firstVisibleIdx = -1;
+
+      rows.forEach((row, idx) => {
+        //const sapId = row.querySelector('td:first-child').textContent.toLowerCase();
+        //if (!selectedId || sapId === selectedId) {
+        const sapId = row.querySelector('td:first-child').textContent.trim().toLowerCase();
+        const edition = row.querySelector('td:nth-child(4)').textContent.trim().toLowerCase();
+
+        const sapMatch = !selectedId || sapId === selectedId;
+        const edMatch = !selectedEdition || edition === selectedEdition;
+
+        if (sapMatch && edMatch) {
+          row.style.display = '';
+          if (firstVisibleIdx === -1) {
+            firstVisibleIdx = idx;
+          }
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      if (firstVisibleIdx !== -1) {
+        const targetRowEl = rows[firstVisibleIdx];
+        rows.forEach(r => r.classList.remove('selected-row'));
+        targetRowEl.classList.add('selected-row');
+        updatePreviewCard(currentMatchingRows[firstVisibleIdx]);
+      } else {
+        updatePreviewCard(null);
+      }
+    }
+
+    function selectModalRow(rowEl, index) {
+      document.querySelectorAll('#modalTableBody tr').forEach(r => r.classList.remove('selected-row'));
+      rowEl.classList.add('selected-row');
+
+      const row = currentMatchingRows[index];
+      updatePreviewCard(row);
+    }
+
+    function updatePreviewCard(row) {
+      if (!row) {
+        document.getElementById('modalPreviewPanel').style.display = 'none';
+        currentSelectedSapId = null;
+        return;
+      }
+
+      const oId = row.sap_id || "N/A";
+      const desc = row.description || "N/A";
+      const pos = row.position || "N/A";
+      const type = row.ad_type || "N/A";
+      const ed = row.edition || "N/A";
+      const bc = row.booking_center || "N/A";
+      const assignTime = row.assign || "N/A";
+      const agency = row.agency || "N/A";
+      const client = row.client || "N/A";
+      const dims = (row.rate2 && row.cost2) ? `${row.rate2} x ${row.cost2} mm` : '';
+
+      document.getElementById('prevSapId').innerText = oId;
+      document.getElementById('prevDesc').innerText = desc;
+      document.getElementById('prevPosType').innerText = `${pos} / ${type}`;
+      document.getElementById('prevEdCenter').innerText = dims ? `${ed} [${bc}] (${dims})` : `${ed} [${bc}]`;
+      document.getElementById('prevPublish').innerText = assignTime;
+      document.getElementById('prevAgencyClient').innerText = `${agency} / ${client}`;
+
+      document.getElementById('modalPreviewPanel').style.display = 'block';
+
+      // Track current SAP ID + Edition and render issue section
+      currentSelectedSapId = oId;
+      currentSelectedEdition = row.edition || '';
+      renderIssueSection(oId, row.edition || '');
+    } // Change code publish to pub_date and publishTime to assignTime
+
+    function closeOrderDetailsModal() {
+      if (lockHeartbeatInterval) {
+        clearInterval(lockHeartbeatInterval);
+        lockHeartbeatInterval = null;
+      }
+      if (currentSelectedSapId) {
+        // Release lock
+        fetch('/api/locks/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sap_id: currentSelectedSapId, client_id: myClientId })
+        }).catch(() => { });
+      }
+
+      const overlay = document.getElementById('orderDetailsModal');
+      overlay.classList.remove('active');
+      setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 300);
+
+      activeBreakdownIndex = null;
+      renderPaginatedTable();
+    }
+
+    // ── Issue Feature Functions ────────────────────────────────────────────────
+
+    // ── Issue Feature Functions ────────────────────────────────────────────────
+
+    const ISSUE_LABELS = {
+
+      'Nodefect': 'Nodefect',
+      'Minor': 'Minor',
+      'Major': 'Major'
+    };
+
+    function renderIssueSection(sapId, edition) {
+      const container = document.getElementById('issueSectionContainer');
+      if (!container) return;
+
+      const issueKey = `${sapId}||${edition || ''}`;
+      const existingIssues = issuesMap.get(issueKey) || [];
+      const edLabel = edition ? ` [${edition}]` : '';
+
+      // Header
+      const countBadge = existingIssues.length > 0
+        ? `<span class="issue-count-badge">${existingIssues.length}</span>` : '';
+      let html = `<div class="issue-panel-header">⚠ Issues${edLabel} ${countBadge}</div>`;
+
+      // Scrollable log
+      html += `<div class="issue-log-scroll">`;
+      if (existingIssues.length > 0) {
+        existingIssues.forEach(issue => {
+          const ratingLabel = ISSUE_LABELS[issue.issue_type] || issue.issue_type;
+          const subtypeLabel = issue.issue_subtype ? ` — ${issue.issue_subtype}` : '';
+          const displayLabel = `${ratingLabel}${subtypeLabel}`;
+          html += `<div class="issue-log-entry">
+            <span class="issue-type-badge">${displayLabel}</span>
+            <div class="issue-log-meta">
+              <span class="issue-raised-by">👤 ${issue.raised_by}</span>
+              <span class="issue-raised-at">${issue.raised_at}</span>
+            </div>
+            ${issue.comment ? `<div class="issue-comment-text">💬 "${issue.comment}"</div>` : ''}
+          </div>`;
+        });
+      } else {
+        html += `<span class="issue-no-issues">No issues yet.</span>`;
+      }
+      html += `</div>`;
+
+      // Inline raise-issue form (two rows: dropdowns on top, comment box/submit at bottom)
+      html += `<div class="raise-issue-inline">
+        <div class="issue-dropdowns-row">
+          <select id="issueTypeDropdown" class="issue-type-select" onchange="updateSubtypeDropdown()" style="flex: 1; max-width: 100%;">
+            <option value="">— Rating —</option>
+            <option value="Nodefect">Nodefect</option>
+            <option value="Minor">Minor</option>
+            <option value="Major">Major</option>
+          </select>
+          <select id="issueSubtypeDropdown" class="issue-type-select" style="display:none; flex: 1; max-width: 100%;"></select>
+        </div>
+        <div class="issue-inputs-row">
+          <input type="text" id="issueCommentBox" class="issue-comment-box"
+                 placeholder="Remark (optional)…">
+          <button id="submitIssueBtn" class="issue-submit-btn" onclick="submitIssue()">Submit</button>
+        </div>
+      </div>`;
+
+      container.innerHTML = html;
+    }
+
+    function updateSubtypeDropdown() {
+      const typeSel = document.getElementById('issueTypeDropdown');
+      const subSel = document.getElementById('issueSubtypeDropdown');
+      if (!typeSel || !subSel) return;
+
+      const val = typeSel.value;
+      subSel.innerHTML = '';
+
+      if (!val) {
+        subSel.style.display = 'none';
+        return;
+      }
+
+      let options = [];
+      if (val === 'Nodefect') {
+        options = ['Show-through observed on the reverse side due to heavy-tone image',
+          'QR code in 4-color black',
+          'Thin and small point-size font used in black',
+          'No creative/design defects detected'];
+      } else if (val === 'Minor') {
+        options = ['Light or no background allows show-through from the underlying page',
+          'Heavy tonal areas may cause set-off marks on the facing page',
+          'Heavy image can result in visible jaw / gripper mark impressions in the center fold',
+          'Reverse text with 10-point size or smaller may affect legibility',
+          'Set-off marks may occur due to dense tonal coverage on the opposite page',
+          'Low-contrast creatives may lack tonal modulation and visual depth',
+          'Heavy dark tones may lose detail in shadow regions'];
+      } else if (val === 'Major') {
+        options = ['Reverse text at 6-point size or smaller may impact readability',
+          'PDF non-compliance with X1a standards',
+          'Use of multiple layers and transparency elements',
+          'QR code size too small for reliable scanning',
+          'Usage of RGB color space instead of CMYK',
+          'Low-resolution images affecting print clarity',
+          'Missing design or content elements',
+          'Incorrect creative dimensions',
+          'Body text rendered in 4-color black instead of single black'];
+      }
+
+      options.forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = opt;
+        subSel.appendChild(o);
+      });
+
+      subSel.style.display = '';
+    }
+
+    async function submitIssue() {
+      const sapId = currentSelectedSapId;
+      const edition = currentSelectedEdition || '';
+      if (!sapId || sapId === 'N/A') {
+        alert('No SAP ID selected.'); return;
+      }
+      const issueType = (document.getElementById('issueTypeDropdown') || {}).value || '';
+      const issueSubtype = (document.getElementById('issueSubtypeDropdown') || {}).value || '';
+      const comment = (document.getElementById('issueCommentBox') || {}).value || '';
+      if (!issueType) {
+        alert('Please select an issue type before submitting.'); return;
+      }
+
+      const btn = document.getElementById('submitIssueBtn');
+      if (btn) { btn.disabled = true; btn.innerText = 'Saving…'; }
+
+      try {
+        const res = await fetch('/api/issues', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sap_id: sapId, edition: edition, issue_type: issueType, issue_subtype: issueSubtype, comment })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || 'Unknown error');
+
+        // Refresh issues and re-render for the same sap_id + edition
+        await loadIssues();
+        renderIssueSection(sapId, edition);
+        alert('Issue submitted successfully!');
+      } catch (e) {
+        alert('Failed to submit issue: ' + e.message);
+        if (btn) { btn.disabled = false; btn.innerText = 'Submit Issue'; }
+      }
+    }
+
+    // Close modal when pressing escape key
+    window.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeOrderDetailsModal();
+      }
+    });
+
+    function openExportIssuesModal() {
+      // Default end date to today
+      const today = new Date();
+      const endStr = today.toISOString().slice(0, 10);
+
+      // Default start date to 30 days ago
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const startStr = thirtyDaysAgo.toISOString().slice(0, 10);
+
+      document.getElementById('exportStartDate').value = startStr;
+      document.getElementById('exportEndDate').value = endStr;
+
+      document.getElementById('exportIssuesModal').classList.add('active');
+    }
+
+    function closeExportIssuesModal() {
+      document.getElementById('exportIssuesModal').classList.remove('active');
+    }
+
+    async function submitExportIssues() {
+      const dateType = document.getElementById('exportDateType').value;
+      const startDate = document.getElementById('exportStartDate').value;
+      const endDate = document.getElementById('exportEndDate').value;
+
+      if (!startDate || !endDate) {
+        alert("Please select both start and end dates.");
+        return;
+      }
+
+      const btn = document.getElementById('modalExportSubmitBtn');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<svg class="spinner" viewBox="0 0 50 50" style="width:16px; height:16px; border-width:2px; animation:spin 1s linear infinite; border-color: rgba(255,255,255,0.3); border-top-color: currentColor; border-style: solid; border-radius: 50%;"></svg>`;
+
+      try {
+        const response = await fetch('/api/export-marked-issues', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            date_type: dateType,
+            start_date: startDate,
+            end_date: endDate
+          })
+        });
+
+        if (!response.ok) {
+          let errorMsg = "Export failed server-side.";
+          try {
+            const errJson = await response.json();
+            if (errJson.error) errorMsg = errJson.error;
+          } catch (e) {
+            errorMsg = `Server returned status code ${response.status}`;
+          }
+          throw new Error(errorMsg);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Marked_Issues_Export_${startDate}_to_${endDate}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+
+        closeExportIssuesModal();
+      } catch (error) {
+        console.error('Export issues error:', error);
+        alert(`Failed to export marked issues.\nReason: ${error.message || error}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+
+    // Default the Publish Date header filter input field directly to tomorrow's date stamp on initial load
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const yyyy = tomorrow.getFullYear();
+    const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+    const dd = String(tomorrow.getDate()).padStart(2, '0');
+    const tomorrowStr = `${yyyy}-${mm}-${dd}`;
+    document.getElementById('procDate').value = tomorrowStr;
+    loadData(tomorrowStr);
+  </script>
+
+  <!-- Order Details Modal -->
+  <div id="orderDetailsModal" class="modal-overlay" onclick="if(event.target === this) closeOrderDetailsModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 style="font-size: 1rem; white-space: nowrap;">Related SAP ID List for Base: <span id="modalSapIdTitle"
+            style="font-family:monospace; color:var(--accent-hover);">N/A</span></h2>
+        <!--<div style="display: flex; align-items: center; gap: 8px; margin-left: auto; margin-right: 15px;"> -->
+        <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; margin-right: 15px;">
+
+          <select id="modalSapDropdown" class="header-input" onchange="filterModalRowsDropdown()"
+            style="min-width: 180px; margin-bottom: 0; padding: 4px 8px; font-size: 0.75rem; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; outline: none;">
+            <option value="">All SAP IDs</option>
+          </select>
+
+          <select id="modalEditionDropdown" class="header-input" onchange="filterModalRowsDropdown()"
+            style="min-width: 180px; margin-bottom: 0; padding: 4px 8px; font-size: 0.75rem; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; outline: none;">
+            <option value="">All Editions</option>
+          </select>
+
+        </div>
+        <button class="modal-close-btn" onclick="closeOrderDetailsModal()" title="Close Details">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" style="overflow-y: auto; max-height: 75vh; padding: 0;">
+        <div style="padding: 16px; overflow-y: auto; max-height: 38vh; border-bottom: 1px solid var(--border);">
+          <table class="modal-table">
+            <thead>
+              <tr>
+                <th>SAP ID</th>
+                <th>Asg Date & Time</th> <!-- Assign Date and Time -->
+                <th>PubDate</th>
+                <th>Edition</th> <!-- Edition -->
+                <th>Center</th> <!--  booking center -->
+                <th>Size (in mm)</th>
+                <th>Agency</th> <!--Agency Name-->
+                <th>Client</th><!-- Client Name -->
+              </tr>
+            </thead>
+            <tbody id="modalTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Selected Order Preview Panel -->
+        <div id="modalPreviewPanel" style="padding: 10px 16px 12px; background: rgba(30, 41, 59, 0.4); display: none;">
+          <div
+            style="font-size: 0.65rem; font-weight: 700; color: var(--accent-hover); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">
+            Selected Order Preview</div>
+
+          <!-- Two-column: left = order fields, right = issue panel -->
+          <div class="preview-two-col">
+
+            <!-- Left: order detail fields -->
+            <div class="preview-fields-grid">
+              <div>
+                <span class="preview-field-label">Advt SAP ID</span>
+                <span id="prevSapId" class="preview-field-value"
+                  style="font-family:monospace; color:var(--accent-hover);">N/A</span>
+              </div>
+              <div>
+                <span class="preview-field-label">Ad Description / Caption</span>
+                <span id="prevDesc" class="preview-field-value" style="color:var(--accent-hover);">N/A</span>
+              </div>
+              <div>
+                <span class="preview-field-label">Page Position / Ad Type</span>
+                <span id="prevPosType" class="preview-field-value">N/A</span>
+              </div>
+              <div>
+                <span class="preview-field-label">Edition &amp; Booking Center (Size)</span>
+                <span id="prevEdCenter" class="preview-field-value">N/A</span>
+              </div>
+              <div>
+                <span class="preview-field-label">Assign Time</span>
+                <span id="prevPublish" class="preview-field-value" style="font-family:monospace;">N/A</span>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <span class="preview-field-label">Agency / Client</span>
+                <span id="prevAgencyClient" class="preview-field-value">N/A</span>
+              </div>
+            </div>
+
+            <!-- Right: compact issue panel -->
+            <div id="issueSectionContainer" class="issue-panel"></div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Export Issues Modal -->
+  <div id="exportIssuesModal" class="modal-overlay" onclick="if(event.target === this) closeExportIssuesModal()">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2 style="font-size: 1rem; color: var(--accent-hover); font-weight: 700;">Export Marked Issues</h2>
+        <button class="modal-close-btn" onclick="closeExportIssuesModal()" title="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Date
+            Filter Field</label>
+          <select id="exportDateType" class="header-input"
+            style="width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--border); outline: none;">
+            <option value="pub_date">Publication Date (pub_date)</option>
+            <option value="raised_at">Issue Raised Date (raised_at)</option>
+            <option value="assign">Assign Date (assign)</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 12px;">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+            <label
+              style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Start
+              Date</label>
+            <input type="date" id="exportStartDate" class="header-input"
+              style="width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--border); outline: none;">
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+            <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">End
+              Date</label>
+            <input type="date" id="exportEndDate" class="header-input"
+              style="width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--border); outline: none;">
+          </div>
+        </div>
+        <div style="margin-top: 10px; display: flex; justify-content: flex-end; gap: 12px;">
+          <button class="export-btn" onclick="closeExportIssuesModal()"
+            style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); color: var(--danger); font-size: 0.85rem; font-weight: 600;">Cancel</button>
+          <button class="export-btn" id="modalExportSubmitBtn" onclick="submitExportIssues()"
+            style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4); color: var(--success); font-size: 0.85rem; font-weight: 600;">Export
+            Excel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>
